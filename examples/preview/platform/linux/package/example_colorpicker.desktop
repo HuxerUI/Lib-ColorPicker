@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=colorpicker Preview
+Exec=example_colorpicker
+Icon=example_colorpicker
+Categories=Utility;
+Terminal=false

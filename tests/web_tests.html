@@ -1,0 +1,38 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Lib-ColorPicker Web Tests</title>
+<button id="run">Run Lib-ColorPicker Web Tests</button>
+<pre id="out"></pre>
+<script type="module">
+const button = document.getElementById('run');
+const output = document.getElementById('out');
+const log = line => { output.textContent += line + '\n'; };
+
+async function runModule(path, label) {
+  log('[' + label + '] loading ' + path);
+  const mod = await import(path);
+  let exitCode = 0;
+  await mod.default({
+    noInitialRun: false,
+    huxeruiStorageKey: 'org.huxerui.lib.colorpicker.tests',
+    print: log,
+    printErr: log,
+    onExit(code) { exitCode = code; },
+  });
+  if (exitCode !== 0) {
+    throw new Error(label + ' exited with code ' + exitCode);
+  }
+}
+
+button.addEventListener('click', async () => {
+  button.disabled = true;
+  output.textContent = '';
+  try {
+    await runModule('./colorpicker_contract_tests.js', 'contract');
+    await runModule('./colorpicker_ui_tests.js', 'ui');
+    log('DONE');
+  } catch (err) {
+    log('FAIL: ' + err.message);
+  }
+}, { once: true });
+</script>

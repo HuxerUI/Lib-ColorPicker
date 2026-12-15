@@ -1,0 +1,27 @@
+[package]
+namespace   = "huxerui"
+name        = "colorpicker"
+version     = "0.1.0"
+standard    = "c++23"
+description = "Cross-platform C++20 color picker, palette, and HSV/HSL/OKLCH color space library for HuxerUI."
+license     = "MIT"
+repo        = "https://github.com/HuxerUI/Lib-ColorPicker"
+
+[package.metadata.huxerui]
+library   = "HuxerUI::ColorPicker"
+name      = "colorpicker"
+id        = "org.huxerui.lib.colorpicker"
+namespace = "huxerui::colorpicker"
+
+[dependencies]
+huxerui.huxerui = "0.7.0"
+
+[targets.huxerui_colorpicker]
+kind = "lib"
+
+[lib]
+path = "modules/colorpicker.cppm"
+
+[build]
+sources      = []
+include_dirs = ["include"]
