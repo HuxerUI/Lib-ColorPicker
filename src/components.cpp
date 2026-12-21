@@ -1714,7 +1714,13 @@ struct InputDraftRecord {
 
   TextFieldStyle field_style = UseEnvironment<TextFieldStyle>();
   field_style.variant = TextFieldVariant::Outlined;
-  field_style.show_label = false;
+  [](auto& field) {
+    if constexpr (requires { field.label_placement; }) {
+      field.label_placement = decltype(field.label_placement)::Hidden;
+    } else {
+      field.show_label = false;
+    }
+  }(field_style);
   field_style.outlined.minimum_height = 36.0F;
   field_style.padding = EdgeInsets::Symmetric(10.0F, 6.0F);
   field_style.text_style = style.value_style;
@@ -1724,12 +1730,16 @@ struct InputDraftRecord {
   }
 
   ButtonStyle format_btn_style = ButtonStyle::Default();
-  format_btn_style.background = theme.colors.surface_container_highest;
+  auto& surface = [](auto& button) -> auto& {
+    if constexpr (requires { button.normal; }) return button.normal;
+    else return button;
+  }(format_btn_style);
+  surface.background = theme.colors.surface_container_highest;
   format_btn_style.label_style = style.label_style;
   format_btn_style.padding = EdgeInsets::Symmetric(10.0F, 8.0F);
   format_btn_style.minimum_height = 36.0F;
   format_btn_style.minimum_width = 58.0F;
-  format_btn_style.corner_radii = CornerRadii{6.0F};
+  surface.corner_radii = CornerRadii{6.0F};
 
   View format_button =
       Button(FormatFormatTag(active_format))

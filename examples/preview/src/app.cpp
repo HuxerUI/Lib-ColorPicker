@@ -6,6 +6,7 @@
 #include <cmath>
 #include <cstdio>
 #include <string>
+#include <utility>
 #include <vector>
 
 using namespace huxerui;
@@ -38,6 +39,182 @@ std::string ContrastBadgeLabel(float ratio) {
 
 Color WithAlpha(Color c, float alpha) {
   return Color{c.red, c.green, c.blue, std::clamp(alpha, 0.0F, 1.0F)};
+}
+
+template <class Style> auto& ButtonSurface(Style& style) {
+  if constexpr (requires { style.normal; })
+    return style.normal;
+  else
+    return style;
+}
+
+const Color title_color = Color::Rgb(20, 27, 48), muted_color = Color::Rgb(96, 108, 132),
+            panel_border = Color::Rgb(222, 227, 238);
+
+View Label(std::string text, float size, Color color, bool strong = false) {
+  return Text(std::move(text))
+      .Style({Font::System(size).WithWeight(strong ? FontWeight::SemiBold : FontWeight::Medium), color});
+}
+
+View Centered(View v, float w, float h, Color bg, float radius) {
+  return Stack{v}.With(Frame{.width = w, .height = h}, Align{HorizontalAlignment::Center, VerticalAlignment::Center},
+                       Background(bg), CornerRadius(radius));
+}
+
+View CardArt(Color color, bool compact) {
+  Color white = Color::White();
+  auto lch = cp::ToOklch(color);
+  auto tone = [lch](float lightness, float offset) {
+    auto v = lch;
+    v.l = lightness;
+    v.h = cp::NormalizeHue(v.h + offset);
+    return cp::FromOklch(v);
+  };
+  auto deep = tone(.36f, -6), bright = tone(.74f, 28);
+  return Stack{Canvas([](PaintContext& p, Size s) {
+                 p.PushClip({0, 0, s.width, s.height}, CornerRadii{18});
+                 for (int k = 0; k < 41; k++) {
+                   Path curve;
+                   for (int m = 0; m <= 100; m++) {
+                     float t = m * .01f;
+                     Point q{t * s.width,
+                             s.height * (.57f + .205f * std::sin(6.9f * t + .026f * k - 1.3f) + k * .007f - .5f * t)};
+                     if (m == 0)
+                       curve.MoveTo(q);
+                     else
+                       curve.LineTo(q);
+                   }
+                   p.StrokePath(curve, Color::Rgb(255, 255, 255, .24f), StrokeStyle{.width = .9f});
+                 }
+                 p.PopClip();
+               }).With(Frame{.width = 420.0F, .height = 230}),
+               Column{Row{Canvas([](PaintContext& p, Size) {
+                            for (int k = 0; k < 3; k++) {
+                              float x = k * 7.f;
+                              Path a;
+                              a.MoveTo({x, 20}).LineTo({x + 7, 3}).LineTo({x + 12, 3}).LineTo({x + 5, 20}).Close();
+                              p.FillPath(a, Color::White());
+                            }
+                          }).With(Frame{.width = 28, .height = 24}),
+                          Label("Forma", 21, white, true), Spacer(), Label("BUSINESS", 12, white, true)}
+                          .With(Spacing(6), CrossAlign(CrossAxisAlignment::Center)),
+                      Spacer(), Canvas([](PaintContext& p, Size) {
+                                  p.DrawRect({0, 0, 41, 30}, Color::Rgb(254, 228, 169), CornerRadii{6});
+                                  auto c = Color::Rgb(177, 137, 72);
+                                  for (float x : {12.f, 29.f})
+                                    p.DrawLine({x, 0}, {x, 30}, c, {.width = 1});
+                                  for (float y : {10.f, 20.f}) {
+                                    p.DrawLine({0, y}, {12, y}, c, {.width = 1});
+                                    p.DrawLine({29, y}, {41, y}, c, {.width = 1});
+                                  }
+                                }).With(Frame{.width = 42, .height = 30}),
+                      Text("4820   1536   0074   8216")
+                          .Style({Font::Monospace(compact ? 15.f : 20.f).WithWeight(FontWeight::Medium), white}),
+                      Row{Label("ALEX MORGAN", 13, white, true), Spacer(), Label("08 / 29", 14, white, true)}}
+                   .With(Frame{.height = 230}, Padding(compact ? 15.f : 23.f), Spacing(14),
+                         CrossAlign(CrossAxisAlignment::Stretch))}
+      .With(
+          Background(LinearGradient{.start = {0, 1}, .end = {1, 0}, .stops = {{0, deep}, {.62f, color}, {1, bright}}}),
+          CornerRadius(18));
+}
+
+[[huxerui::composable]] View BrandEditor(State<Color> selected, State<bool> advanced) {
+  const bool stacked = UseViewportClass() != ViewportClass::Expanded;
+  const bool compact = UseViewportClass() == ViewportClass::Compact;
+  const float padding = compact ? 14.f : 24.f;
+  auto mode = UseState(std::size_t{0});
+  auto color = selected.Get();
+  color.alpha = 1.0F;
+  auto lch = cp::ToOklch(color);
+  auto space = mode.Get() == 0   ? cp::ColorSpaceModel::Hsv
+               : mode.Get() == 1 ? cp::ColorSpaceModel::Hsl
+                                 : cp::ColorSpaceModel::Oklch;
+  auto last_hue = UseState(cp::ToHsv(color).h);
+  auto hue =
+      space == cp::ColorSpaceModel::Oklch ? cp::ToOklch(color, last_hue.Get()).h : cp::ToHsv(color, last_hue.Get()).h;
+  auto style = cp::ColorPickerStyle::Default();
+  style.area_height = 222;
+  style.area_corner_radius = 12;
+  style.area_thumb_radius = 8;
+  style.slider_thickness = 14;
+  style.slider_thumb_radius = 9;
+  Views ramp;
+  for (int k = 0; k < 9; k++) {
+    auto v = lch;
+    v.l = .95f - k * .088f;
+    v.c = std::min(v.c, cp::MaxSrgbChroma(v.l, v.h));
+    auto next = cp::FromOklch(v);
+    ramp.Add(
+        Column{Stack{}
+                   .With(Frame{.height = 40}, Background(next), CornerRadius(8), PointerCursor(PointerCursorKind::Hand),
+                         Semantics{.role = SemanticRole::Button, .label = cp::FormatHex(next)})
+                   .OnClick([selected, next] { selected = next; }),
+               Stack{Label(std::to_string((k + 1) * 100), compact ? 10.f : 12.f, muted_color)}.With(
+                   Align{HorizontalAlignment::Center, VerticalAlignment::Center})}
+            .With(Spacing(6), CrossAlign(CrossAxisAlignment::Stretch), Grow()));
+  }
+  auto channel = [compact](std::string key, std::string value, float w) {
+    return Column{Label(key, 12, muted_color, true),
+                  Stack{Label(value, compact ? 13.f : 15.f, title_color, true)}.With(
+                      Frame{.height = 40}, Align{HorizontalAlignment::Center, VerticalAlignment::Center},
+                      Background(Color::Rgb(244, 246, 250)), CornerRadius(9))}
+        .With(Spacing(7), CrossAlign(CrossAxisAlignment::Stretch), Grow(w));
+  };
+  auto channel_byte = [](float c) { return std::to_string(std::lround(c * 255.0F)); };
+  auto contrast = cp::ContrastRatio(color, Color::White());
+  View picker =
+      Column{
+          Row{Label("Brand color", 19, title_color, true), Spacer(),
+              Stack{}.With(Frame{.width = 24, .height = 24}, Background(color), CornerRadius(8))}
+              .With(CrossAlign(CrossAxisAlignment::Center)),
+          SegmentedButton({SegmentedButtonItem("HSV"), SegmentedButtonItem("HSL"), SegmentedButtonItem("OKLCH")}, mode)
+              .OnChanged([mode](std::size_t i) { mode = i; }),
+          cp::ColorArea(color).Model(space).Hue(hue).Style(style).OnChanged([selected](Color c) { selected = c; }),
+          cp::HueSlider(hue).Spectrum(space).Style(style).OnChanged([selected, mode, last_hue](float h) {
+            last_hue = h;
+            auto v = selected.Get();
+            v.alpha = 1.0F;
+            if (mode.Get() == 2) {
+              auto channels = cp::ToOklch(v);
+              channels.h = h;
+              selected = cp::FromOklch(channels);
+            } else {
+              auto channels = cp::ToHsv(v);
+              channels.h = h;
+              selected = cp::FromHsv(channels);
+            }
+          }),
+          Row{channel("HEX", cp::FormatHex(color), 117), channel("R", channel_byte(color.red), 69),
+              channel("G", channel_byte(color.green), 69), channel("B", channel_byte(color.blue), 69)}
+              .With(Spacing(12))}
+          .With(Spacing(19), Padding(padding), CrossAlign(CrossAxisAlignment::Stretch),
+                Frame{.width = 408, .height = 490}, Background(Color::White()), CornerRadius(21), Border{panel_border});
+  View preview =
+      Column{Row{Label("Card preview", 19, title_color, true), Spacer(),
+                 stacked ? Label("Virtual card", 13, muted_color)
+                         : Label("Advanced", 14, Color::Rgb(49, 88, 205), true)
+                               .With(PointerCursor(PointerCursorKind::Hand),
+                                     Semantics{.role = SemanticRole::Button, .label = "Advanced color tools"})
+                               .OnClick([advanced] { advanced = true; })}
+                 .With(CrossAlign(CrossAxisAlignment::Center)),
+             CardArt(color, compact),
+             Row{Label("Tonal scale", 15, title_color, true), Spacer(), Label("OKLCH", 12, muted_color, true)}.With(
+                 CrossAlign(CrossAxisAlignment::Center)),
+             Row{std::move(ramp)}.With(Spacing(5.25f)),
+             Row{Centered(Label("Aa", 15, Color::White(), true), 34, 30, color, 7),
+                 Label("White text", 14, muted_color), Spacer(),
+                 Label(FormatContrastRatio(contrast), 15, title_color, true),
+                 Label(ContrastBadgeLabel(contrast), 13, title_color, true)}
+                 .With(Spacing(10), CrossAlign(CrossAxisAlignment::Center))}
+          .With(Spacing(18), Padding(padding), Frame{.width = 468, .height = 490},
+                CrossAlign(CrossAxisAlignment::Stretch), Background(Color::White()), CornerRadius(21),
+                Border{panel_border});
+  View content = stacked ? View(Column{std::move(picker), std::move(preview)}.With(
+                               Spacing(16), CrossAlign(CrossAxisAlignment::Center)))
+                         : View(Row{std::move(picker), std::move(preview)}.With(Spacing(16)));
+  return ScrollView(Stack{std::move(content)}.With(Padding(compact ? 10.f : 20.f),
+                                                   Align{HorizontalAlignment::Center, VerticalAlignment::Start}))
+      .With(SafeAreaPadding{}, Background(Color::Rgb(240, 243, 249)));
 }
 
 View StudioCard(const ThemeSpec& theme, View content, EdgeInsets padding = EdgeInsets::All(16.0F)) {
@@ -179,10 +356,10 @@ View HeroBanner(const ThemeSpec& theme, Color active, Color reference, const cp:
 
   const Color btn_fg = cp::PickContrastingColor(blended);
   ButtonStyle accent_btn = ButtonStyle::Default();
-  accent_btn.background = active;
+  ButtonSurface(accent_btn).background = active;
   accent_btn.label_style = TextStyle{Font::System(13.0F).WithWeight(FontWeight::SemiBold), btn_fg};
   accent_btn.padding = EdgeInsets::Symmetric(16.0F, 8.0F);
-  accent_btn.corner_radii = CornerRadii{8.0F};
+  ButtonSurface(accent_btn).corner_radii = CornerRadii{8.0F};
 
   const cp::OklchColor lch = cp::ToOklch(active);
   const Color soft_surface = cp::FromOklch(cp::OklchColor{
@@ -248,11 +425,10 @@ View ChannelSliderRow(const ThemeSpec& theme,
   }.With(Spacing(10.0F), CrossAlign(CrossAxisAlignment::Center));
 }
 
-[[huxerui::composable]] View StudioWorkspace() {
+[[huxerui::composable]] View StudioWorkspace(State<Color> active_color) {
   const ThemeSpec& theme = UseTheme();
   const auto clipboard = UseApplication().Clipboard();
 
-  const auto active_color = UseState(Color::Rgb(31, 111, 235));
   const auto reference_color = UseState(Color::Rgb(31, 111, 235));
   const auto space_index = UseState(std::size_t{2});
   const auto palette_index = UseState(std::size_t{0});
@@ -288,10 +464,10 @@ View ChannelSliderRow(const ThemeSpec& theme,
   }
 
   ButtonStyle secondary_btn = ButtonStyle::Default();
-  secondary_btn.background = theme.colors.surface_container_highest;
+  ButtonSurface(secondary_btn).background = theme.colors.surface_container_highest;
   secondary_btn.label_style = TextStyle{Font::System(12.5F).WithWeight(FontWeight::Medium), theme.colors.on_surface};
   secondary_btn.padding = EdgeInsets::Symmetric(12.0F, 7.0F);
-  secondary_btn.corner_radii = CornerRadii{8.0F};
+  ButtonSurface(secondary_btn).corner_radii = CornerRadii{8.0F};
 
   View left_column = Column{
       StudioCard(
@@ -490,7 +666,8 @@ View ChannelSliderRow(const ThemeSpec& theme,
              CrossAlign(CrossAxisAlignment::Start)));
 }
 
-[[huxerui::composable]] View StudioShell(const State<std::size_t>& theme_index) {
+[[huxerui::composable]] View StudioShell(const State<std::size_t>& theme_index, State<Color> color,
+                                         State<bool> advanced) {
   const ThemeSpec& theme = UseTheme();
   const bool dark = theme.brightness == ThemeBrightness::Dark;
 
@@ -518,10 +695,10 @@ View ChannelSliderRow(const ThemeSpec& theme,
           }.With(Spacing(1.0F)),
       }.With(Spacing(10.0F), CrossAlign(CrossAxisAlignment::Center)),
       Spacer(),
+      Button("Card preview").OnClick([advanced]{advanced=false;}),
       SegmentedButton(
           {
-              SegmentedButtonItem("Flat Light"),
-              SegmentedButtonItem("Flat Dark"),
+              SegmentedButtonItem("Default"),
               SegmentedButtonItem("Material Light"),
               SegmentedButtonItem("Material Dark"),
           },
@@ -535,22 +712,24 @@ View ChannelSliderRow(const ThemeSpec& theme,
   return Column{
       std::move(header),
       Divider(),
-      StudioWorkspace().With(Grow()),
+      StudioWorkspace(color).With(Grow()),
   }.With(Background(theme.colors.background), CrossAlign(CrossAxisAlignment::Stretch), Grow());
 }
 
 View App() {
+  auto color = UseState(Color::Rgb(102, 71, 228));
+  auto advanced = UseState(false);
   const auto theme_index = UseState(std::size_t{0});
 
+  if (!advanced.Get() || UseViewportClass() != ViewportClass::Expanded)
+    return BrandEditor(color, advanced);
   switch (theme_index.Get()) {
-    case 1:
-      return FlatDarkTheme(StudioShell(theme_index));
-    case 2:
-      return MaterialTheme(StudioShell(theme_index));
-    case 3:
-      return MaterialDarkTheme(StudioShell(theme_index));
-    default:
-      return FlatTheme(StudioShell(theme_index));
+  case 1:
+    return MaterialTheme(StudioShell(theme_index, color, advanced));
+  case 2:
+    return MaterialDarkTheme(StudioShell(theme_index, color, advanced));
+  default:
+    return StudioShell(theme_index, color, advanced);
   }
 }
 
@@ -559,11 +738,13 @@ View App() {
 const Application application{
     App,
     {
-        .window = {
-            .title = "Chroma Studio — HuxerUI::ColorPicker",
-            .initial_size = Size{1080.0F, 780.0F},
-            .minimum_size = Size{820.0F, 600.0F},
-        },
+        .window =
+            {
+                .title = "Chroma Studio — HuxerUI::ColorPicker",
+                .initial_size = Size{960.0F, 600.0F},
+                .minimum_size = Size{350.0F, 450.0F},
+            },
+        .viewport_breakpoints = {.medium_width = 540.f, .expanded_width = 932.f},
         .show_debug_overlay = false,
     },
 };

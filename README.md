@@ -6,6 +6,13 @@ HSL, Oklab, and OKLCH (with lightness- and hue-preserving sRGB gamut mapping), t
 formatting, WCAG 2.1 contrast utilities, and a composable suite of strictly controlled, keyboard-accessible,
 theme-aware UI components. Applications link `HuxerUI::ColorPicker` and use the `huxerui::colorpicker` namespace.
 
+## Showcase
+
+![Changing the hue updates a virtual card, RGB values, a nine-step tonal scale, and the contrast ratio for white text](docs/showcase/color-studio.webp)
+
+Drag across the color plane and hue slider to try a new brand color on a virtual card.
+Switch between **HSV**, **HSL**, and **OKLCH** while the tonal scale and white-text contrast update.
+
 ## Integration
 
 Use CMake 3.20 or later with an installed HuxerUI SDK (`find_package(HuxerUI CONFIG REQUIRED)`), or use `mcpp`
@@ -183,6 +190,9 @@ and theme APIs, with zero platform-specific native dependencies.
 | Web (Emscripten) | Supported | Supported | Compiled WASM contract & `UiTest` suites (`tests/web_runner.cjs`, `tests/web_tests.html`) |
 
 ## Preview and tests
+
+On wide screens, choose **Advanced** to open the workbench with harmony swatches, alpha controls,
+and the channel inspector. **Card preview** returns to the card with your selected color.
 
 Run the interactive [preview app](examples/preview) from the repository root on any platform supported by your SDK:
 
