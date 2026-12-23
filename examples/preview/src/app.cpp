@@ -41,13 +41,6 @@ Color WithAlpha(Color c, float alpha) {
   return Color{c.red, c.green, c.blue, std::clamp(alpha, 0.0F, 1.0F)};
 }
 
-template <class Style> auto& ButtonSurface(Style& style) {
-  if constexpr (requires { style.normal; })
-    return style.normal;
-  else
-    return style;
-}
-
 const Color title_color = Color::Rgb(20, 27, 48), muted_color = Color::Rgb(96, 108, 132),
             panel_border = Color::Rgb(222, 227, 238);
 
@@ -356,10 +349,10 @@ View HeroBanner(const ThemeSpec& theme, Color active, Color reference, const cp:
 
   const Color btn_fg = cp::PickContrastingColor(blended);
   ButtonStyle accent_btn = ButtonStyle::Default();
-  ButtonSurface(accent_btn).background = active;
+  accent_btn.normal.background = active;
   accent_btn.label_style = TextStyle{Font::System(13.0F).WithWeight(FontWeight::SemiBold), btn_fg};
   accent_btn.padding = EdgeInsets::Symmetric(16.0F, 8.0F);
-  ButtonSurface(accent_btn).corner_radii = CornerRadii{8.0F};
+  accent_btn.normal.corner_radii = CornerRadii{8.0F};
 
   const cp::OklchColor lch = cp::ToOklch(active);
   const Color soft_surface = cp::FromOklch(cp::OklchColor{
@@ -464,10 +457,10 @@ View ChannelSliderRow(const ThemeSpec& theme,
   }
 
   ButtonStyle secondary_btn = ButtonStyle::Default();
-  ButtonSurface(secondary_btn).background = theme.colors.surface_container_highest;
+  secondary_btn.normal.background = theme.colors.surface_container_highest;
   secondary_btn.label_style = TextStyle{Font::System(12.5F).WithWeight(FontWeight::Medium), theme.colors.on_surface};
   secondary_btn.padding = EdgeInsets::Symmetric(12.0F, 7.0F);
-  ButtonSurface(secondary_btn).corner_radii = CornerRadii{8.0F};
+  secondary_btn.normal.corner_radii = CornerRadii{8.0F};
 
   View left_column = Column{
       StudioCard(

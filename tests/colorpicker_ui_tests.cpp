@@ -44,7 +44,7 @@ AreaCapture* g_area_capture = nullptr;
 [[huxerui::composable]] View AreaTestRoot() {
   AreaCapture* capture = g_area_capture;
   const auto color = UseState(Color::Rgb(0, 0, 0));
-  return FlatTheme{
+  return HuxerTheme{
       Column{
           cp::ColorArea(color)
               .Model(cp::ColorSpaceModel::Hsv)
@@ -108,7 +108,7 @@ SliderCapture* g_slider_capture = nullptr;
   SliderCapture* capture = g_slider_capture;
   const auto hue = UseState(0.0F);
   const auto color = UseState(Color::Rgb(31, 111, 235, 1.0F));
-  return FlatTheme{
+  return HuxerTheme{
       Column{
           cp::HueSlider(hue)
               .Label("Hue track")
@@ -185,7 +185,7 @@ SwatchCapture* g_swatch_capture = nullptr;
 [[huxerui::composable]] View SwatchesTestRoot() {
   SwatchCapture* capture = g_swatch_capture;
   const auto picked = UseState(Color::Black());
-  return FlatTheme{
+  return HuxerTheme{
       Column{
           cp::ColorSwatch(picked)
               .ReferenceColor(Color::White())
@@ -257,7 +257,7 @@ InputCapture* g_input_capture = nullptr;
 [[huxerui::composable]] View InputTestRoot() {
   InputCapture* capture = g_input_capture;
   const auto color = UseState(Color::Rgb(31, 111, 235));
-  return FlatTheme{
+  return HuxerTheme{
       Column{
           cp::ColorInput(color)
               .Label("Hex field")
@@ -330,9 +330,9 @@ PickerCapture* g_picker_capture = nullptr;
   }.With(Padding(16.0F), CrossAlign(CrossAxisAlignment::Start));
 
   if (capture->dark_theme) {
-    return FlatDarkTheme(std::move(content));
+    return HuxerDarkTheme(std::move(content));
   }
-  return FlatTheme(std::move(content));
+  return HuxerTheme(std::move(content));
 }
 
 void TestCompositeColorPickerHuePreservationAndThemes() {
@@ -370,7 +370,7 @@ void TestCompositeColorPickerHuePreservationAndThemes() {
   const Application dark_app(PickerTestRoot, {.show_debug_overlay = false});
   UiTest ui_dark(dark_app, DefaultViewport());
   const auto snap_dark = ui_dark.CaptureSnapshot();
-  Check(snap_light != snap_dark, "FlatTheme and FlatDarkTheme ColorPicker snapshots must differ");
+  Check(snap_light != snap_dark, "HuxerTheme and HuxerDarkTheme ColorPicker snapshots must differ");
 }
 
 } // namespace

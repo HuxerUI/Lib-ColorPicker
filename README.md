@@ -141,12 +141,12 @@ cp::ColorPicker(color)
 ### Theme styling
 
 All components derive their defaults from the active `ThemeSpec` via `ColorPickerStyle::FromTheme()`, adapting
-automatically to `FlatTheme`, `FlatDarkTheme`, `MaterialTheme`, and `MaterialDarkTheme`. Override defaults globally
+automatically to `HuxerTheme`, `HuxerDarkTheme`, `MaterialTheme`, and `MaterialDarkTheme`. Override defaults globally
 via `ThemeDefinition::Set()`, locally via `ProvideEnvironment()`, or on a single control via `.Style(...)`:
 
 ```cpp
-ThemeDefinition theme = FlatDarkThemeDefinition();
-auto style = cp::ColorPickerStyle::FromTheme(FlatDarkThemeSpec());
+ThemeDefinition theme = HuxerDarkThemeDefinition();
+auto style = cp::ColorPickerStyle::FromTheme(HuxerDarkThemeSpec());
 style.area_height = 192.0F;
 style.swatch_corner_radius = 6.0F;
 theme.Set(style);

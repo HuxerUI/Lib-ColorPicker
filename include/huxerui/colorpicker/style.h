@@ -22,10 +22,10 @@ namespace huxerui::colorpicker {
 ///
 /// All dimensions use logical device-independent pixels (DIPs). When no explicit ColorPickerStyle is installed in
 /// the active Environment or on a control, components derive their visual tokens from the active ThemeSpec via
-/// FromTheme(), adapting automatically to FlatTheme, FlatDarkTheme, MaterialTheme, and MaterialDarkTheme.
+/// FromTheme(), adapting automatically to HuxerTheme, HuxerDarkTheme, MaterialTheme, and MaterialDarkTheme.
 /// @code{.cpp}
-/// huxerui::ThemeDefinition theme = huxerui::FlatDarkThemeDefinition();
-/// auto style = huxerui::colorpicker::ColorPickerStyle::FromTheme(huxerui::FlatDarkThemeSpec());
+/// huxerui::ThemeDefinition theme = huxerui::HuxerDarkThemeDefinition();
+/// auto style = huxerui::colorpicker::ColorPickerStyle::FromTheme(huxerui::HuxerDarkThemeSpec());
 /// style.area_height = 192.0F;
 /// theme.Set(style);
 /// @endcode

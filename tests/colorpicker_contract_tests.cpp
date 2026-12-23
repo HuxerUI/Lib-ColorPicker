@@ -174,8 +174,8 @@ void TestContrastAndPresetsAndTheme() {
   Check(cp::PresetPalettes::Pastel().size() == 16, "Pastel preset size mismatch");
   Check(cp::PresetPalettes::Grayscale().size() == 10, "Grayscale preset size mismatch");
 
-  const cp::ColorPickerStyle light_style = cp::ColorPickerStyle::FromTheme(FlatLightThemeSpec());
-  const cp::ColorPickerStyle dark_style = cp::ColorPickerStyle::FromTheme(FlatDarkThemeSpec());
+  const cp::ColorPickerStyle light_style = cp::ColorPickerStyle::FromTheme(HuxerLightThemeSpec());
+  const cp::ColorPickerStyle dark_style = cp::ColorPickerStyle::FromTheme(HuxerDarkThemeSpec());
   Check(light_style != dark_style, "Light and dark derived ColorPickerStyle must differ");
   Check(cp::RelativeLuminance(light_style.checker_light) > cp::RelativeLuminance(dark_style.checker_light),
         "Dark theme checkerboard should be darker than light theme");
